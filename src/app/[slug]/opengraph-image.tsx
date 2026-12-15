@@ -26,7 +26,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         }}
       >
         {logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={logo} width={220} height={220} alt="" style={{ borderRadius: 40, background: "#fff", objectFit: "cover" }} />
         ) : (
           <div

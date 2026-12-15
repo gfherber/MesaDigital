@@ -114,3 +114,48 @@ end $$;
 reset role;
 
 \echo 'RLS: todos os testes passaram'
+
+-- ===== funções do painel =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+-- B tenta salvar item no restaurante da demo
+do $$ begin
+  perform public.save_item(null, '00000000-0000-4000-8000-0000000000a1',
+    '{"category_id":"00000000-0000-4000-8000-000000000000","name":"x","price_cents":1}');
+  raise exception 'B salvou item na demo';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  perform public.reorder_rows('categories', '00000000-0000-4000-8000-0000000000a1', '{}');
+  raise exception 'B reordenou a demo';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  perform public.reorder_rows('orders', '00000000-0000-4000-8000-0000000000b2', '{}');
+  raise exception 'reorder aceitou tabela fora da lista';
+exception when raise_exception then
+  if sqlerrm <> 'tabela inválida' then raise; end if;
+end $$;
+-- B cria item com grupos, edita mantendo ids e remove um grupo
+do $$
+declare v_item uuid; v_cat uuid; v_g1 uuid; v_o1 uuid;
+begin
+  select id into v_cat from public.categories where restaurant_id = '00000000-0000-4000-8000-0000000000b2' limit 1;
+  v_item := public.save_item(null, '00000000-0000-4000-8000-0000000000b2', jsonb_build_object(
+    'category_id', v_cat, 'name', 'Pizza', 'price_cents', 4500, 'groups', jsonb_build_array(
+      jsonb_build_object('name','Tamanho','min_select',1,'max_select',1,'options', jsonb_build_array(
+        jsonb_build_object('name','Média','price_cents',0), jsonb_build_object('name','Grande','price_cents',1200))),
+      jsonb_build_object('name','Borda','min_select',0,'max_select',1,'options', jsonb_build_array(
+        jsonb_build_object('name','Catupiry','price_cents',800))))));
+  select id into v_g1 from public.item_option_groups where item_id = v_item and name = 'Tamanho';
+  select id into v_o1 from public.item_options where group_id = v_g1 and name = 'Grande';
+  perform public.save_item(v_item, '00000000-0000-4000-8000-0000000000b2', jsonb_build_object(
+    'category_id', v_cat, 'name', 'Pizza G', 'price_cents', 5000, 'groups', jsonb_build_array(
+      jsonb_build_object('id', v_g1, 'name','Tamanho','min_select',1,'max_select',1,'options', jsonb_build_array(
+        jsonb_build_object('id', v_o1, 'name','Grande','price_cents',1500))))));
+  if (select count(*) from public.item_option_groups where item_id = v_item) <> 1 then raise exception 'grupo removido não foi apagado'; end if;
+  if (select count(*) from public.item_options where group_id = v_g1) <> 1 then raise exception 'opção removida não foi apagada'; end if;
+  if (select price_delta_cents from public.item_options where id = v_o1) <> 1500 then raise exception 'opção não manteve o id'; end if;
+end $$;
+reset role;
+\echo 'Funções do painel: testes passaram'

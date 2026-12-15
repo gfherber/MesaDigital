@@ -282,8 +282,20 @@
       //   "sender_name": "Admin"
       // },
 
+      // Modelos de e-mail em português (o de login traz link + código de 6 dígitos)
+      "template": {
+        "magic_link": {
+          "subject": "Seu acesso ao CardápioZap",
+          "content_path": "./supabase/templates/magic_link.html"
+        },
+        "confirmation": {
+          "subject": "Seu acesso ao CardápioZap",
+          "content_path": "./supabase/templates/magic_link.html"
+        }
+      },
+
       // Uncomment to customize email template
-      // "template": {
+      // "template_examples": {
       //   "invite": {
       //     "subject": "You have been invited",
       //     "content_path": "./supabase/templates/invite.html"
