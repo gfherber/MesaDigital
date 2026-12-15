@@ -3,6 +3,9 @@ import { getMyRestaurant, requireUser } from "@/lib/dal";
 import { createClient } from "@/lib/supabase/server";
 import { Wizard } from "./Wizard";
 
+// Depende da sessão do dono: renderiza na hora do acesso.
+export const instant = false;
+
 export default async function Page() {
   await requireUser();
   const restaurant = await getMyRestaurant();

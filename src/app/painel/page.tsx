@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { requireRestaurant } from "@/lib/dal";
 import { createClient } from "@/lib/supabase/server";
 import { formatBRL } from "@/lib/money";
@@ -6,6 +7,9 @@ import { startOfLocalDay, weekMetrics, type OrderRow } from "@/lib/metrics";
 import type { PricedLine } from "@/lib/order/types";
 import { ui } from "@/components/ui";
 import { AutoRefresh } from "./AutoRefresh";
+
+// Depende da sessão do dono: renderiza na hora do acesso.
+export const instant = false;
 
 type Order = {
   id: string; number: number; type: "delivery" | "pickup" | "table"; table_number: number | null;
@@ -20,6 +24,7 @@ const PAY = { pix: "Pix", card: "Cartão", cash: "Dinheiro" };
 export default async function Page() {
   const r = await requireRestaurant();
   const supabase = await createClient();
+  await io();
   const now = new Date();
   const today = startOfLocalDay(now, r.timezone);
   const weekStart = startOfLocalDay(now, r.timezone, 6);

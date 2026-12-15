@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export type OwnerRestaurant = {
@@ -25,6 +26,8 @@ export const OWNER_RESTAURANT_COLUMNS =
 
 /** Usuário logado (verificado no servidor) ou null. */
 export const getUser = cache(async () => {
+  // A validação do token lê o relógio: isso só pode acontecer na hora do acesso.
+  await io();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
