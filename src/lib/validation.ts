@@ -50,18 +50,12 @@ export const restaurantUpdateSchema = z
     primary_color: colorField,
     logo_path: z.string().max(300).nullable(),
     cover_path: z.string().max(300).nullable(),
-    delivery_minutes_min: z.int("Tempo inválido.").min(0).max(300).nullable(),
-    delivery_minutes_max: z.int("Tempo inválido.").min(0).max(300).nullable(),
     accepts_delivery: z.boolean(),
     accepts_pickup: z.boolean(),
     accepts_table: z.boolean(),
     min_order_cents: priceField,
   })
-  .partial()
-  .refine(
-    (v) => v.delivery_minutes_min == null || v.delivery_minutes_max == null || v.delivery_minutes_max >= v.delivery_minutes_min,
-    { message: "O tempo máximo precisa ser maior que o mínimo.", path: ["delivery_minutes_max"] },
-  );
+  .partial();
 
 const timeField = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido.");
 

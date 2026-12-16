@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeAddress, maskCep, matchZone, parseViaCep } from "@/lib/cep";
+import { composeAddress, maskCep, matchZone, parseAddress, parseViaCep } from "@/lib/cep";
 import { formatStoredPhone, maskPhone } from "@/lib/phone";
 import { normalizeWhatsapp } from "@/lib/order/whatsapp";
 
@@ -61,5 +61,18 @@ describe("CEP", () => {
     expect(matchZone(zones, "Centro  Historico")).toBe(zones[1]);
     expect(matchZone(zones, "Bela Vista")).toBeNull();
     expect(matchZone(zones, "")).toBeNull();
+  });
+});
+
+describe("parseAddress", () => {
+  it("desfaz o formato salvo", () => {
+    const a = { street: "Rua A", number: "12", complement: "ap 3", neighborhood: "Centro", city: "Porto Alegre", uf: "RS" };
+    expect(parseAddress(composeAddress(a))).toEqual(a);
+  });
+  it("aceita partes faltando", () => {
+    expect(parseAddress("Rua das Flores, 123 - Centro")).toMatchObject({ street: "Rua das Flores", number: "123", neighborhood: "Centro", city: "" });
+    expect(parseAddress("Rua X, 5 - Encantado/RS")).toMatchObject({ street: "Rua X", number: "5", neighborhood: "", city: "Encantado", uf: "RS" });
+    expect(parseAddress("Avenida Brasil")).toMatchObject({ street: "Avenida Brasil", number: "" });
+    expect(parseAddress(null).street).toBe("");
   });
 });

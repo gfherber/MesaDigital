@@ -72,8 +72,13 @@ export function CartSheet({
     if (z) {
       setCustomer((c) => ({ ...c, neighborhoodId: z.id }));
       setCepHint(null);
-    } else if (found.neighborhood) {
-      setCepHint(`O CEP é do bairro ${found.neighborhood}. Escolha na lista o bairro de entrega.`);
+    } else {
+      setCustomer((c) => ({ ...c, neighborhoodId: "" }));
+      setCepHint(
+        found.neighborhood
+          ? `O CEP é do bairro ${found.neighborhood}, que não está na lista. Escolha o bairro de entrega.`
+          : "Escolha o seu bairro na lista.",
+      );
     }
   };
 
@@ -94,7 +99,7 @@ export function CartSheet({
         tableNumber: type === "table" ? table : null,
         customerName: customer.name,
         customerPhone: customer.phone || undefined,
-        address: type === "delivery" ? composeAddress(customer.addr) : undefined,
+        address: type === "delivery" ? composeAddress({ street: customer.addr.street, number: customer.addr.number, complement: customer.addr.complement }) : undefined,
         neighborhoodId: type === "delivery" ? customer.neighborhoodId || null : null,
         paymentMethod: payment,
         changeForCents,

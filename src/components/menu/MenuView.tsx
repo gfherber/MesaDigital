@@ -90,8 +90,6 @@ function MenuInner({ menu }: { menu: PublicMenu }) {
   const logo = mediaUrl(restaurant.logo_path);
   const cover = mediaUrl(restaurant.cover_path);
   const minFee = zones.length ? Math.min(...zones.map((z) => z.fee_cents)) : null;
-  const { delivery_minutes_min: tMin, delivery_minutes_max: tMax } = restaurant;
-  const deliveryTime = tMin != null && tMax != null ? `${tMin}-${tMax} min` : tMin != null ? `${tMin} min` : tMax != null ? `até ${tMax} min` : null;
   const showDelivery = restaurant.accepts_delivery && minFee !== null && !table;
 
   return (
@@ -121,14 +119,8 @@ function MenuInner({ menu }: { menu: PublicMenu }) {
             <OpenStatusBadge status={status} />
             {table && <span className="rounded-full bg-stone-900 px-2.5 py-1 text-xs font-semibold text-white">Mesa {table}</span>}
           </div>
-          {(deliveryTime || showDelivery || (restaurant.min_order_cents > 0 && !table)) && (
+          {(showDelivery || (restaurant.min_order_cents > 0 && !table)) && (
             <dl className="mt-3 flex divide-x divide-stone-200 rounded-xl border border-stone-200 text-center text-sm">
-              {deliveryTime && !table && (
-                <div className="flex-1 px-2 py-2">
-                  <dt className="text-xs text-stone-500">Entrega</dt>
-                  <dd className="font-semibold">{deliveryTime}</dd>
-                </div>
-              )}
               {showDelivery && (
                 <div className="flex-1 px-2 py-2">
                   <dt className="text-xs text-stone-500">{minFee === 0 ? "Taxa" : "Taxa a partir de"}</dt>

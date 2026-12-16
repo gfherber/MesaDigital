@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cepDigits, composeAddress, lookupCep, maskCep, type CepAddress } from "@/lib/cep";
+import { cepDigits, composeAddress, lookupCep, maskCep, parseAddress, type CepAddress } from "@/lib/cep";
 
 export type AddressParts = {
   cep: string;
@@ -17,9 +17,22 @@ export const emptyAddress: AddressParts = { cep: "", street: "", number: "", com
 
 export const addressToText = (a: AddressParts) => composeAddress(a);
 
+/** Endereço salvo como texto de volta em campos, para editar. */
+export const addressFromText = (text: string | null | undefined): AddressParts => ({ ...emptyAddress, ...parseAddress(text) });
+
+type Status = "idle" | "loading" | "found" | "city" | "notfound";
+
+const HINT: Record<Status, string> = {
+  idle: "Digite o CEP para preencher o endereço. Se não souber, preencha à mão.",
+  loading: "Buscando endereço...",
+  found: "Endereço preenchido. Confira e corrija o que estiver errado.",
+  city: "Esse CEP vale para a cidade toda. Preencha a rua e o bairro.",
+  notfound: "Não achamos esse CEP. Preencha o endereço à mão.",
+};
+
 /**
- * Endereço com busca pelo CEP (ViaCEP): ao completar 8 dígitos, preenche rua, bairro e cidade
- * e leva o cursor para o número. Tudo continua editável.
+ * Endereço com busca pelo CEP (ViaCEP). A busca só acontece quando a pessoa digita o CEP,
+ * nunca ao abrir a tela, para não apagar o que ela já corrigiu. Todos os campos são editáveis.
  */
 export function AddressFields({
   value,
@@ -38,36 +51,48 @@ export function AddressFields({
   required?: boolean;
   showCity?: boolean;
 }) {
-  const [status, setStatus] = useState<"idle" | "loading" | "notfound">("idle");
+  const [status, setStatus] = useState<Status>("idle");
+  const streetRef = useRef<HTMLInputElement>(null);
   const numberRef = useRef<HTMLInputElement>(null);
+  const search = useRef<AbortController | null>(null);
   const latest = useRef({ value, onChange, onCepFound });
   useEffect(() => {
     latest.current = { value, onChange, onCepFound };
   });
+  useEffect(() => () => search.current?.abort(), []);
 
-  const digits = cepDigits(value.cep);
-  useEffect(() => {
-    if (digits.length !== 8) return;
+  function changeCep(raw: string) {
+    const cep = maskCep(raw);
+    onChange({ ...value, cep });
+    search.current?.abort();
+    const digits = cepDigits(cep);
+    if (digits.length !== 8) {
+      setStatus("idle");
+      return;
+    }
     const ctrl = new AbortController();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- indicador da busca externa
+    search.current = ctrl;
     setStatus("loading");
     lookupCep(digits, ctrl.signal).then((found) => {
       if (ctrl.signal.aborted) return;
-      if (!found) return setStatus("notfound");
-      setStatus("idle");
+      if (!found) {
+        setStatus("notfound");
+        streetRef.current?.focus();
+        return;
+      }
       const { value: v, onChange: change, onCepFound: cb } = latest.current;
-      change({
-        ...v,
-        street: found.street || v.street,
-        neighborhood: found.neighborhood || v.neighborhood,
-        city: found.city,
-        uf: found.uf,
-      });
+      // CEP novo é endereço novo: troca rua e bairro, mesmo que venham vazios (CEP da cidade toda)
+      change({ ...v, street: found.street, neighborhood: found.neighborhood, city: found.city, uf: found.uf });
       cb?.(found);
-      numberRef.current?.focus();
+      if (found.street) {
+        setStatus("found");
+        numberRef.current?.focus();
+      } else {
+        setStatus("city");
+        streetRef.current?.focus();
+      }
     });
-    return () => ctrl.abort();
-  }, [digits]);
+  }
 
   const set = (k: keyof AddressParts) => (e: React.ChangeEvent<HTMLInputElement>) =>
     onChange({ ...value, [k]: e.target.value });
@@ -81,20 +106,19 @@ export function AddressFields({
           autoComplete="postal-code"
           placeholder="00000-000"
           value={value.cep}
-          onChange={(e) => onChange({ ...value, cep: maskCep(e.target.value) })}
+          onChange={(e) => changeCep(e.target.value)}
           className={inputClass}
         />
-        <span className="mt-1 block text-xs font-normal text-stone-500" aria-live="polite">
-          {status === "loading"
-            ? "Buscando endereço..."
-            : status === "notfound"
-              ? "CEP não encontrado. Preencha o endereço abaixo."
-              : "Digite o CEP para preencher o endereço."}
+        <span
+          className={`mt-1 block text-xs font-normal ${status === "city" || status === "notfound" ? "text-amber-700" : "text-stone-500"}`}
+          aria-live="polite"
+        >
+          {HINT[status]}
         </span>
       </label>
       <label className={labelClass}>
         Rua
-        <input required={required} maxLength={120} autoComplete="address-line1" value={value.street} onChange={set("street")} className={inputClass} />
+        <input ref={streetRef} required={required} maxLength={120} autoComplete="address-line1" value={value.street} onChange={set("street")} className={inputClass} />
       </label>
       <div className="grid grid-cols-[7rem_1fr] gap-2">
         <label className={labelClass}>
@@ -107,24 +131,28 @@ export function AddressFields({
         </label>
       </div>
       {showCity && (
-        <div className="grid grid-cols-2 gap-2">
+        <>
           <label className={labelClass}>
             Bairro
             <input maxLength={60} value={value.neighborhood} onChange={set("neighborhood")} className={inputClass} />
           </label>
-          <label className={labelClass}>
-            Cidade/UF
-            <input
-              maxLength={60}
-              value={[value.city, value.uf].filter(Boolean).join("/")}
-              onChange={(e) => {
-                const [city, uf = ""] = e.target.value.split("/");
-                onChange({ ...value, city, uf });
-              }}
-              className={inputClass}
-            />
-          </label>
-        </div>
+          <div className="grid grid-cols-[1fr_5rem] gap-2">
+            <label className={labelClass}>
+              Cidade
+              <input maxLength={60} autoComplete="address-level2" value={value.city} onChange={set("city")} className={inputClass} />
+            </label>
+            <label className={labelClass}>
+              UF
+              <input
+                maxLength={2}
+                autoComplete="address-level1"
+                value={value.uf}
+                onChange={(e) => onChange({ ...value, uf: e.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase() })}
+                className={inputClass}
+              />
+            </label>
+          </div>
+        </>
       )}
     </div>
   );

@@ -62,3 +62,40 @@ export function matchZone<T extends { neighborhood: string }>(zones: T[], neighb
   if (!target) return null;
   return zones.find((z) => fold(z.neighborhood) === target) ?? null;
 }
+
+/**
+ * Faz o caminho inverso de composeAddress, para editar um endereço já salvo campo a campo.
+ * Endereços que não seguem o formato ficam inteiros na rua, para nada se perder.
+ */
+export function parseAddress(text: string | null | undefined): {
+  street: string;
+  number: string;
+  complement: string;
+  neighborhood: string;
+  city: string;
+  uf: string;
+} {
+  const out = { street: "", number: "", complement: "", neighborhood: "", city: "", uf: "" };
+  const t = (text ?? "").trim();
+  if (!t) return out;
+  const cut = t.lastIndexOf(" - ");
+  const first = cut >= 0 ? t.slice(0, cut) : t;
+  const second = cut >= 0 ? t.slice(cut + 3) : "";
+
+  const parts = first.split(",").map((p) => p.trim());
+  out.street = parts[0] ?? "";
+  if (parts.length > 1) out.number = parts[1];
+  if (parts.length > 2) out.complement = parts.slice(2).join(", ");
+
+  if (second) {
+    const place = second.match(/^(?:(.*),\s*)?([^,]+)\/([A-Za-z]{2})$/);
+    if (place) {
+      out.neighborhood = (place[1] ?? "").trim();
+      out.city = place[2].trim();
+      out.uf = place[3].toUpperCase();
+    } else {
+      out.neighborhood = second.trim();
+    }
+  }
+  return out;
+}

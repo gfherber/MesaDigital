@@ -14,7 +14,7 @@ export default async function Page() {
       zones={data ?? []}
       settings={{
         accepts_delivery: r.accepts_delivery, accepts_pickup: r.accepts_pickup, accepts_table: r.accepts_table,
-        min_order_cents: r.min_order_cents, delivery_minutes_min: r.delivery_minutes_min, delivery_minutes_max: r.delivery_minutes_max,
+        min_order_cents: r.min_order_cents,
       }}
     />
   );

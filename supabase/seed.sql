@@ -118,12 +118,11 @@ begin
     (v_rest, c_bebidas, 'Água mineral', '500 ml', 400, 3, true);
 end $$;
 
--- Fotos, capa, tempo de entrega e destaques da "Lanchonete Exemplo".
+-- Fotos, capa e destaques da "Lanchonete Exemplo".
 -- As imagens ficam em /public/demo (ilustrações), por isso os caminhos começam com "/".
 -- Pode rodar várias vezes.
 update public.restaurants
-   set logo_path = '/demo/logo.png', cover_path = '/demo/capa.jpg',
-       delivery_minutes_min = 30, delivery_minutes_max = 45
+   set logo_path = '/demo/logo.png', cover_path = '/demo/capa.jpg'
  where slug = 'lanchonete-exemplo';
 
 update public.items i

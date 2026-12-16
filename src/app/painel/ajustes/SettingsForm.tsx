@@ -11,7 +11,7 @@ import { HoursEditor, type HourRow } from "@/components/painel/HoursEditor";
 import { ImageUpload } from "@/components/painel/ImageUpload";
 import { createClient } from "@/lib/supabase/client";
 import { PhoneInput } from "@/components/PhoneInput";
-import { AddressFields, addressToText, emptyAddress } from "@/components/AddressFields";
+import { AddressFields, addressFromText, addressToText } from "@/components/AddressFields";
 import { formatStoredPhone } from "@/lib/phone";
 import { saveHours, setPublished, updateRestaurant } from "../_actions/restaurant";
 
@@ -23,7 +23,7 @@ export function SettingsForm({ restaurant: r, hours: initialHours }: { restauran
     name: r.name, slug: r.slug, whatsapp: formatStoredPhone(r.whatsapp), pix_key: r.pix_key ?? "",
     primary_color: r.primary_color, logo_path: r.logo_path, cover_path: r.cover_path,
   });
-  const [address, setAddress] = useState({ ...emptyAddress, street: r.address ?? "" });
+  const [address, setAddress] = useState(() => addressFromText(r.address));
   const [hours, setHours] = useState(initialHours);
 
   const act = (where: string, fn: () => Promise<{ ok: boolean; error?: string }>) =>

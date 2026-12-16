@@ -10,9 +10,7 @@ import { addZone, deleteZone, updateZone } from "../_actions/zones";
 type Zone = { id: string; neighborhood: string; fee_cents: number };
 type Settings = {
   accepts_delivery: boolean; accepts_pickup: boolean; accepts_table: boolean; min_order_cents: number;
-  delivery_minutes_min: number | null; delivery_minutes_max: number | null;
 };
-const minutes = (v: string) => (v.trim() === "" ? null : Number(v.replace(/\D/g, "")));
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
 export function DeliveryEditor({ zones, settings }: { zones: Zone[]; settings: Settings }) {
@@ -21,7 +19,6 @@ export function DeliveryEditor({ zones, settings }: { zones: Zone[]; settings: S
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [s, setS] = useState({ accepts_delivery: settings.accepts_delivery, accepts_pickup: settings.accepts_pickup, accepts_table: settings.accepts_table });
-  const [time, setTime] = useState({ min: settings.delivery_minutes_min?.toString() ?? "", max: settings.delivery_minutes_max?.toString() ?? "" });
   const [minOrder, setMinOrder] = useState(money(settings.min_order_cents));
   const [hood, setHood] = useState("");
   const [fee, setFee] = useState("");
@@ -44,7 +41,7 @@ export function DeliveryEditor({ zones, settings }: { zones: Zone[]; settings: S
 
       <form
         className={`${ui.card} space-y-3`}
-        onSubmit={(e) => { e.preventDefault(); act(() => updateRestaurant({ ...s, min_order_cents: minOrder || "0", delivery_minutes_min: minutes(time.min), delivery_minutes_max: minutes(time.max) }), () => setSaved(true)); }}
+        onSubmit={(e) => { e.preventDefault(); act(() => updateRestaurant({ ...s, min_order_cents: minOrder || "0" }), () => setSaved(true)); }}
       >
         <p className="font-bold">Como o cliente pode pedir</p>
         {([
@@ -61,17 +58,6 @@ export function DeliveryEditor({ zones, settings }: { zones: Zone[]; settings: S
           Pedido mínimo (0 para não ter)
           <input inputMode="decimal" value={minOrder} onChange={(e) => setMinOrder(e.target.value)} className={ui.input} />
         </label>
-        <fieldset>
-          <legend className="text-sm font-semibold">Tempo de entrega (aparece no topo do cardápio)</legend>
-          <div className="mt-1 flex items-center gap-2">
-            <input inputMode="numeric" aria-label="Tempo mínimo em minutos" placeholder="30" maxLength={3} value={time.min}
-              onChange={(e) => setTime({ ...time, min: e.target.value.replace(/\D/g, "") })} className="w-20 rounded-xl border border-stone-300 bg-white p-3 text-center text-base focus:border-stone-900 focus:outline-none" />
-            <span>a</span>
-            <input inputMode="numeric" aria-label="Tempo máximo em minutos" placeholder="45" maxLength={3} value={time.max}
-              onChange={(e) => setTime({ ...time, max: e.target.value.replace(/\D/g, "") })} className="w-20 rounded-xl border border-stone-300 bg-white p-3 text-center text-base focus:border-stone-900 focus:outline-none" />
-            <span>min</span>
-          </div>
-        </fieldset>
         {saved && <p className={ui.success}>Salvo!</p>}
         <button disabled={pending} className={`${ui.primary} w-full`}>Salvar</button>
       </form>

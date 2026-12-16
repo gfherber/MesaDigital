@@ -10,7 +10,7 @@ import { ColorPicker } from "@/components/painel/ColorPicker";
 import { HoursEditor, type HourRow } from "@/components/painel/HoursEditor";
 import { ImageUpload } from "@/components/painel/ImageUpload";
 import { PhoneInput } from "@/components/PhoneInput";
-import { AddressFields, addressToText, emptyAddress } from "@/components/AddressFields";
+import { AddressFields, addressFromText, addressToText } from "@/components/AddressFields";
 import { formatStoredPhone } from "@/lib/phone";
 import { createRestaurant, saveHours, setPublished, updateRestaurant } from "../_actions/restaurant";
 
@@ -27,7 +27,7 @@ export function Wizard({ restaurant, initialHours }: { restaurant: OwnerRestaura
   const [slug, setSlug] = useState(restaurant?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(!!restaurant);
   const [whatsapp, setWhatsapp] = useState(formatStoredPhone(restaurant?.whatsapp));
-  const [address, setAddress] = useState({ ...emptyAddress, street: restaurant?.address ?? "" });
+  const [address, setAddress] = useState(() => addressFromText(restaurant?.address));
   const [pix, setPix] = useState(restaurant?.pix_key ?? "");
   const [logo, setLogo] = useState<string | null>(restaurant?.logo_path ?? null);
   const [color, setColor] = useState(restaurant?.primary_color ?? APP.defaultColor);
