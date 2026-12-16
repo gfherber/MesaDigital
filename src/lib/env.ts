@@ -1,5 +1,16 @@
 /** Leitura central das variáveis de ambiente públicas. */
-export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+/**
+ * Aceita a URL do projeto como o painel do Supabase mostra em qualquer lugar:
+ * "https://ref.supabase.co", com barra no fim ou com "/rest/v1" (Data API).
+ */
+export function normalizeSupabaseUrl(raw: string | undefined): string {
+  return (raw ?? "")
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/(rest|auth|storage)\/v1$/, "");
+}
+
+export const SUPABASE_URL = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
 export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
+import { normalizeSupabaseUrl } from "./src/lib/env";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseUrl = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
