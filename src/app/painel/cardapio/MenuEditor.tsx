@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { formatBRL } from "@/lib/money";
 import { mediaUrl } from "@/lib/env";
 import { ui } from "@/components/ui";
-import { createCategory, deleteCategory, renameCategory, reorder, setSoldOut } from "../_actions/menu";
+import { createCategory, deleteCategory, renameCategory, reorder, setFeatured, setSoldOut } from "../_actions/menu";
 import { ItemForm } from "./ItemForm";
 import { SortableList } from "./Sortable";
 
@@ -13,7 +13,7 @@ export type EditorOption = { id?: string; name: string; price_cents: number; is_
 export type EditorGroup = { id?: string; name: string; min_select: number; max_select: number; options: EditorOption[] };
 export type EditorItem = {
   id: string; category_id: string; name: string; description: string; price_cents: number;
-  photo_path: string | null; is_active: boolean; is_sold_out: boolean; groups: EditorGroup[];
+  photo_path: string | null; is_active: boolean; is_sold_out: boolean; is_featured: boolean; groups: EditorGroup[];
 };
 export type EditorCategory = { id: string; name: string };
 
@@ -53,6 +53,14 @@ export function MenuEditor({ restaurantId, slug, categories: initialCats, items:
     );
   };
 
+  const toggleFeatured = (item: EditorItem) => {
+    const next = !item.is_featured;
+    setItems((list) => list.map((i) => (i.id === item.id ? { ...i, is_featured: next } : i)));
+    act(() => setFeatured(item.id, next), () =>
+      setItems((list) => list.map((i) => (i.id === item.id ? { ...i, is_featured: !next } : i))),
+    );
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
@@ -61,7 +69,7 @@ export function MenuEditor({ restaurantId, slug, categories: initialCats, items:
       </div>
 
       <div className="rounded-2xl border border-dashed border-green-300 bg-green-50 p-4 text-sm text-green-900">
-        📸 Em breve: tire uma foto do seu cardápio de papel e a gente monta tudo para você.
+        ⭐ Toque na estrela para mostrar o item nos <strong>Destaques</strong>, no topo do cardápio.
       </div>
 
       {error && <p role="alert" className={ui.error}>{error}</p>}
@@ -126,6 +134,17 @@ export function MenuEditor({ restaurantId, slug, categories: initialCats, items:
                             {!item.is_active && " · oculto"}
                           </span>
                         </span>
+                      </button>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={item.is_featured}
+                        aria-label={`Destaque: ${item.name}`}
+                        title="Mostrar nos destaques"
+                        onClick={() => toggleFeatured(item)}
+                        className={`shrink-0 rounded-full p-2 text-lg leading-none ${item.is_featured ? "text-amber-500" : "text-stone-300"}`}
+                      >
+                        {item.is_featured ? "★" : "☆"}
                       </button>
                       <button
                         type="button"

@@ -132,7 +132,7 @@ export function CartSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Seu pedido"
+      title="Sua sacola"
       footer={
         <button
           form="checkout"
@@ -167,7 +167,7 @@ export function CartSheet({
             </li>
           ))}
         </ul>
-        {!cart.count && <p className="py-6 text-center text-stone-500">Seu carrinho está vazio.</p>}
+        {!cart.count && <p className="py-6 text-center text-stone-500">Sua sacola está vazia.</p>}
 
         {cart.count > 0 && (
           <>

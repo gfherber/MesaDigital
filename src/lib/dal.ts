@@ -19,10 +19,14 @@ export type OwnerRestaurant = {
   accepts_pickup: boolean;
   accepts_table: boolean;
   min_order_cents: number;
+  cover_path: string | null;
+  delivery_minutes_min: number | null;
+  delivery_minutes_max: number | null;
 };
 
 export const OWNER_RESTAURANT_COLUMNS =
-  "id, slug, name, logo_path, primary_color, whatsapp, address, pix_key, timezone, status, accepts_delivery, accepts_pickup, accepts_table, min_order_cents";
+  "id, slug, name, logo_path, primary_color, whatsapp, address, pix_key, timezone, status, accepts_delivery, accepts_pickup, accepts_table, min_order_cents, " +
+  "cover_path, delivery_minutes_min, delivery_minutes_max";
 
 /** Usuário logado (verificado no servidor) ou null. */
 export const getUser = cache(async () => {

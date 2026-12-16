@@ -102,3 +102,15 @@ export async function setSoldOut(itemId: string, soldOut: boolean): Promise<Acti
     invalidateMenu(restaurant.slug);
   });
 }
+
+/** Liga/desliga o destaque do item (faixa "Destaques" no topo do cardápio). */
+export async function setFeatured(itemId: string, featured: boolean): Promise<ActionResult> {
+  return run(async () => {
+    const { restaurant, supabase } = await ownerContext();
+    check(
+      await supabase.from("items").update({ is_featured: z.boolean().parse(featured) })
+        .eq("id", id.parse(itemId)).eq("restaurant_id", restaurant.id),
+    );
+    invalidateMenu(restaurant.slug);
+  });
+}

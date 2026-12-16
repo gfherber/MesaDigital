@@ -21,7 +21,7 @@ export function SettingsForm({ restaurant: r, hours: initialHours }: { restauran
   const [msg, setMsg] = useState<{ ok: boolean; text: string; where: string } | null>(null);
   const [f, setF] = useState({
     name: r.name, slug: r.slug, whatsapp: formatStoredPhone(r.whatsapp), pix_key: r.pix_key ?? "",
-    primary_color: r.primary_color, logo_path: r.logo_path,
+    primary_color: r.primary_color, logo_path: r.logo_path, cover_path: r.cover_path,
   });
   const [address, setAddress] = useState({ ...emptyAddress, street: r.address ?? "" });
   const [hours, setHours] = useState(initialHours);
@@ -58,6 +58,7 @@ export function SettingsForm({ restaurant: r, hours: initialHours }: { restauran
         </fieldset>
         <label className={ui.label}>Chave Pix<input maxLength={120} value={f.pix_key} onChange={(e) => setF({ ...f, pix_key: e.target.value })} className={ui.input} /></label>
         <ImageUpload restaurantId={r.id} kind="logo" value={f.logo_path} onChange={(logo_path) => setF({ ...f, logo_path })} label="Logo" />
+        <ImageUpload restaurantId={r.id} kind="cover" value={f.cover_path} onChange={(cover_path) => setF({ ...f, cover_path })} label="Foto de capa (aparece no topo do cardápio)" />
         <ColorPicker value={f.primary_color} onChange={(primary_color) => setF({ ...f, primary_color })} />
         {feedback("dados")}
         <button disabled={pending} className={`${ui.primary} w-full`}>Salvar dados</button>

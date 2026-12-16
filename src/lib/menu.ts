@@ -19,6 +19,9 @@ export type PublicRestaurant = {
   accepts_pickup: boolean;
   accepts_table: boolean;
   min_order_cents: number;
+  cover_path: string | null;
+  delivery_minutes_min: number | null;
+  delivery_minutes_max: number | null;
 };
 
 export type PublicMenu = {
@@ -30,7 +33,8 @@ export type PublicMenu = {
 };
 
 export const RESTAURANT_PUBLIC_COLUMNS =
-  "id, slug, name, logo_path, primary_color, whatsapp, address, pix_key, timezone, accepts_delivery, accepts_pickup, accepts_table, min_order_cents";
+  "id, slug, name, logo_path, primary_color, whatsapp, address, pix_key, timezone, accepts_delivery, accepts_pickup, accepts_table, min_order_cents, " +
+  "cover_path, delivery_minutes_min, delivery_minutes_max";
 
 export const menuTag = (slug: string) => `menu:${slug}`;
 
@@ -57,7 +61,7 @@ export async function loadMenu(supabase: SupabaseClient, slug: string): Promise<
     supabase
       .from("items")
       .select(
-        "id, category_id, name, description, price_cents, photo_path, is_sold_out, position, " +
+        "id, category_id, name, description, price_cents, photo_path, is_sold_out, is_featured, position, " +
           "item_option_groups(id, name, min_select, max_select, position, " +
           "item_options(id, name, price_delta_cents, is_sold_out, position))",
       )
@@ -82,6 +86,7 @@ export async function loadMenu(supabase: SupabaseClient, slug: string): Promise<
     price_cents: i.price_cents as number,
     photo_path: (i.photo_path as string | null) ?? null,
     is_sold_out: i.is_sold_out as boolean,
+    is_featured: i.is_featured === true,
     groups: ((i.item_option_groups as Row[]) ?? [])
       .map((g) => ({
         id: g.id as string,

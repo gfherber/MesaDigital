@@ -21,6 +21,8 @@ export type MenuItem = {
   price_cents: number;
   photo_path: string | null;
   is_sold_out: boolean;
+  /** aparece na faixa de destaques do cardápio */
+  is_featured?: boolean;
   groups: MenuOptionGroup[];
 };
 

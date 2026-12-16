@@ -14,7 +14,7 @@ export default async function Page() {
     supabase.from("categories").select("id, name, position").eq("restaurant_id", r.id).order("position"),
     supabase
       .from("items")
-      .select("id, category_id, name, description, price_cents, photo_path, is_active, is_sold_out, position, item_option_groups(id, name, min_select, max_select, position, item_options(id, name, price_delta_cents, is_sold_out, position))")
+      .select("id, category_id, name, description, price_cents, photo_path, is_active, is_sold_out, is_featured, position, item_option_groups(id, name, min_select, max_select, position, item_options(id, name, price_delta_cents, is_sold_out, position))")
       .eq("restaurant_id", r.id)
       .order("position"),
   ]);
@@ -29,6 +29,7 @@ export default async function Page() {
     photo_path: (i.photo_path as string) ?? null,
     is_active: i.is_active as boolean,
     is_sold_out: i.is_sold_out as boolean,
+    is_featured: i.is_featured === true,
     groups: ((i.item_option_groups as Row[]) ?? []).sort(pos).map((g) => ({
       id: g.id as string,
       name: g.name as string,

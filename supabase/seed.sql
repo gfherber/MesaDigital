@@ -117,3 +117,27 @@ begin
     (v_rest, c_bebidas, 'Suco natural', 'Laranja, limão ou maracujá - 500 ml', 900, 2, false),
     (v_rest, c_bebidas, 'Água mineral', '500 ml', 400, 3, true);
 end $$;
+
+-- Fotos, capa, tempo de entrega e destaques da "Lanchonete Exemplo".
+-- As imagens ficam em /public/demo (ilustrações), por isso os caminhos começam com "/".
+-- Pode rodar várias vezes.
+update public.restaurants
+   set logo_path = '/demo/logo.png', cover_path = '/demo/capa.jpg',
+       delivery_minutes_min = 30, delivery_minutes_max = 45
+ where slug = 'lanchonete-exemplo';
+
+update public.items i
+   set photo_path = '/demo/' || p.file || '.jpg',
+       is_featured = p.featured
+  from (values
+    ('X-Burger', 'x-burger', false), ('X-Salada', 'x-salada', true), ('X-Bacon', 'x-bacon', true),
+    ('X-Tudo', 'x-tudo', false), ('Misto Quente', 'misto-quente', false),
+    ('Pizza Calabresa', 'pizza-calabresa', true), ('Pizza Margherita', 'pizza-margherita', false),
+    ('Pizza Frango com Catupiry', 'pizza-frango', false), ('Pizza Portuguesa', 'pizza-portuguesa', false),
+    ('Açaí no copo', 'acai', true), ('Batata frita', 'batata-frita', false),
+    ('Batata com cheddar e bacon', 'batata-cheddar', true), ('Calabresa acebolada', 'calabresa', false),
+    ('Coca-Cola lata', 'refri', false), ('Guaraná 2 litros', 'guarana', false),
+    ('Suco natural', 'suco', false), ('Água mineral', 'agua', false)
+  ) as p(name, file, featured)
+ where i.name = p.name
+   and i.restaurant_id = (select id from public.restaurants where slug = 'lanchonete-exemplo');

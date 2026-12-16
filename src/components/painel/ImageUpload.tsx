@@ -8,13 +8,13 @@ import { LIMITS } from "@/lib/config";
 
 /**
  * Comprime a foto no próprio celular e envia para o Storage do Supabase.
- * kind "logo" vira PNG 512px (para aparecer na prévia do WhatsApp); "item" vira WebP 1200px.
+ * kind "logo" vira PNG 512px (para aparecer na prévia do WhatsApp); "item" e "cover" viram WebP 1200px.
  */
 export function ImageUpload({
   restaurantId, kind, value, onChange, label,
 }: {
   restaurantId: string;
-  kind: "logo" | "item";
+  kind: "logo" | "item" | "cover";
   value: string | null;
   onChange: (path: string | null) => void;
   label: string;
@@ -38,7 +38,8 @@ export function ImageUpload({
         useWebWorker: true,
       });
       const ext = logo ? "png" : "webp";
-      const path = `${restaurantId}/${logo ? "logo" : "items"}/${crypto.randomUUID()}.${ext}`;
+      const folder = logo ? "logo" : kind === "cover" ? "cover" : "items";
+      const path = `${restaurantId}/${folder}/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await createClient().storage.from("media").upload(path, compressed, {
         contentType: compressed.type,
         cacheControl: "31536000",
@@ -59,7 +60,7 @@ export function ImageUpload({
     <div>
       <span className="block text-sm font-semibold">{label}</span>
       <div className="mt-1 flex items-center gap-3">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-100 text-2xl text-stone-400">
+        <div className={`flex h-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-100 text-2xl text-stone-400 ${kind === "cover" ? "w-36" : "w-20"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- prévia local */}
           {url ? <img src={url} alt="" className="h-full w-full object-cover" /> : "📷"}
         </div>
