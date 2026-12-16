@@ -9,15 +9,12 @@ import { ui } from "@/components/ui";
 import { ColorPicker } from "@/components/painel/ColorPicker";
 import { HoursEditor, type HourRow } from "@/components/painel/HoursEditor";
 import { ImageUpload } from "@/components/painel/ImageUpload";
+import { PhoneInput } from "@/components/PhoneInput";
+import { AddressFields, addressToText, emptyAddress } from "@/components/AddressFields";
+import { formatStoredPhone } from "@/lib/phone";
 import { createRestaurant, saveHours, setPublished, updateRestaurant } from "../_actions/restaurant";
 
 const STEPS = ["Nome", "WhatsApp", "Logo e cor", "Horários", "Pronto"];
-
-function formatPhone(n: string | null) {
-  if (!n) return "";
-  const d = n.replace(/^55/, "");
-  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-}
 
 export function Wizard({ restaurant, initialHours }: { restaurant: OwnerRestaurant | null; initialHours: HourRow[] }) {
   const router = useRouter();
@@ -29,8 +26,8 @@ export function Wizard({ restaurant, initialHours }: { restaurant: OwnerRestaura
   const [name, setName] = useState(restaurant?.name ?? "");
   const [slug, setSlug] = useState(restaurant?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(!!restaurant);
-  const [whatsapp, setWhatsapp] = useState(formatPhone(restaurant?.whatsapp ?? null));
-  const [address, setAddress] = useState(restaurant?.address ?? "");
+  const [whatsapp, setWhatsapp] = useState(formatStoredPhone(restaurant?.whatsapp));
+  const [address, setAddress] = useState({ ...emptyAddress, street: restaurant?.address ?? "" });
   const [pix, setPix] = useState(restaurant?.pix_key ?? "");
   const [logo, setLogo] = useState<string | null>(restaurant?.logo_path ?? null);
   const [color, setColor] = useState(restaurant?.primary_color ?? APP.defaultColor);
@@ -80,16 +77,16 @@ export function Wizard({ restaurant, initialHours }: { restaurant: OwnerRestaura
       )}
 
       {step === 1 && (
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(() => updateRestaurant({ whatsapp, address, pix_key: pix }), () => setStep(2)); }}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(() => updateRestaurant({ whatsapp, address: addressToText(address), pix_key: pix }), () => setStep(2)); }}>
           <h1 className={ui.h1}>Para onde vão os pedidos?</h1>
           <label className={ui.label}>
             WhatsApp que recebe os pedidos
-            <input required type="tel" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className={ui.input} placeholder="(11) 99999-9999" />
+            <PhoneInput required value={whatsapp} onChange={setWhatsapp} className={ui.input} />
           </label>
-          <label className={ui.label}>
-            Endereço do local (opcional)
-            <input maxLength={200} value={address} onChange={(e) => setAddress(e.target.value)} className={ui.input} placeholder="Rua, número - bairro" />
-          </label>
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold">Endereço do local (opcional)</legend>
+            <AddressFields value={address} onChange={setAddress} inputClass={ui.input} labelClass={ui.label} />
+          </fieldset>
           <label className={ui.label}>
             Chave Pix (opcional, vai junto no pedido)
             <input maxLength={120} value={pix} onChange={(e) => setPix(e.target.value)} className={ui.input} placeholder="CPF, CNPJ, e-mail ou celular" />

@@ -7,8 +7,12 @@ import type { DeliveryZone, OrderType, PaymentMethod } from "@/lib/order/types";
 import type { PublicRestaurant } from "@/lib/menu";
 import { Sheet } from "./Sheet";
 import { useCart } from "./cart";
+import { PhoneInput } from "@/components/PhoneInput";
+import { AddressFields, emptyAddress, type AddressParts } from "@/components/AddressFields";
+import { composeAddress, matchZone } from "@/lib/cep";
+import { maskPhone } from "@/lib/phone";
 
-type Customer = { name: string; phone: string; address: string; neighborhoodId: string };
+type Customer = { name: string; phone: string; addr: AddressParts; neighborhoodId: string };
 const CUSTOMER_KEY = "cardapio:cliente";
 
 const input = "mt-1 w-full rounded-xl border border-stone-200 bg-white p-3 text-base";
@@ -32,7 +36,8 @@ export function CartSheet({
       ];
 
   const [type, setType] = useState<OrderType>(types[0]?.id ?? "pickup");
-  const [customer, setCustomer] = useState<Customer>({ name: "", phone: "", address: "", neighborhoodId: "" });
+  const [customer, setCustomer] = useState<Customer>({ name: "", phone: "", addr: emptyAddress, neighborhoodId: "" });
+  const [cepHint, setCepHint] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentMethod>("pix");
   const [changeFor, setChangeFor] = useState("");
   const [notes, setNotes] = useState("");
@@ -43,8 +48,17 @@ export function CartSheet({
   useEffect(() => {
     try {
       const saved = localStorage.getItem(CUSTOMER_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- dados salvos do último pedido
-      if (saved) setCustomer((c) => ({ ...c, ...JSON.parse(saved) }));
+      if (saved) {
+        const v = JSON.parse(saved);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- dados salvos do último pedido
+        setCustomer((c) => ({
+          name: typeof v.name === "string" ? v.name : c.name,
+          phone: typeof v.phone === "string" ? maskPhone(v.phone) : c.phone,
+          neighborhoodId: typeof v.neighborhoodId === "string" ? v.neighborhoodId : c.neighborhoodId,
+          // versões antigas guardavam o endereço numa linha só
+          addr: v.addr ? { ...emptyAddress, ...v.addr } : { ...emptyAddress, street: typeof v.address === "string" ? v.address : "" },
+        }));
+      }
     } catch {}
   }, []);
 
@@ -52,7 +66,16 @@ export function CartSheet({
   const fee = type === "delivery" ? zone?.fee_cents ?? 0 : 0;
   const total = cart.subtotalCents + fee;
   const belowMin = cart.subtotalCents < restaurant.min_order_cents;
-  const set = (k: keyof Customer) => (e: { target: { value: string } }) => setCustomer((c) => ({ ...c, [k]: e.target.value }));
+  const set = (k: "name" | "neighborhoodId") => (e: { target: { value: string } }) => setCustomer((c) => ({ ...c, [k]: e.target.value }));
+  const onCepFound = (found: { neighborhood: string }) => {
+    const z = matchZone(zones, found.neighborhood);
+    if (z) {
+      setCustomer((c) => ({ ...c, neighborhoodId: z.id }));
+      setCepHint(null);
+    } else if (found.neighborhood) {
+      setCepHint(`O CEP é do bairro ${found.neighborhood}. Escolha na lista o bairro de entrega.`);
+    }
+  };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -71,7 +94,7 @@ export function CartSheet({
         tableNumber: type === "table" ? table : null,
         customerName: customer.name,
         customerPhone: customer.phone || undefined,
-        address: type === "delivery" ? customer.address : undefined,
+        address: type === "delivery" ? composeAddress(customer.addr) : undefined,
         neighborhoodId: type === "delivery" ? customer.neighborhoodId || null : null,
         paymentMethod: payment,
         changeForCents,
@@ -172,16 +195,20 @@ export function CartSheet({
             {type !== "table" && (
               <label className="block">
                 <span className="text-sm font-semibold">Telefone (opcional)</span>
-                <input type="tel" inputMode="tel" maxLength={20} autoComplete="tel" value={customer.phone} onChange={set("phone")} className={input} />
+                <PhoneInput value={customer.phone} onChange={(phone) => setCustomer((c) => ({ ...c, phone }))} className={input} />
               </label>
             )}
 
             {type === "delivery" && (
               <>
-                <label className="block">
-                  <span className="text-sm font-semibold">Endereço (rua, número, complemento)</span>
-                  <input required minLength={5} maxLength={200} autoComplete="street-address" value={customer.address} onChange={set("address")} className={input} />
-                </label>
+                <AddressFields
+                  required
+                  showCity={false}
+                  value={customer.addr}
+                  onChange={(addr) => setCustomer((c) => ({ ...c, addr }))}
+                  onCepFound={onCepFound}
+                  inputClass={input}
+                />
                 <label className="block">
                   <span className="text-sm font-semibold">Bairro</span>
                   <select required value={customer.neighborhoodId} onChange={set("neighborhoodId")} className={input}>
@@ -192,7 +219,7 @@ export function CartSheet({
                       </option>
                     ))}
                   </select>
-                  <span className="mt-1 block text-xs text-stone-500">Seu bairro não está na lista? Fale com o restaurante.</span>
+                  <span className="mt-1 block text-xs text-stone-500">{cepHint ?? "Seu bairro não está na lista? Fale com o restaurante."}</span>
                 </label>
               </>
             )}

@@ -10,22 +10,20 @@ import { ColorPicker } from "@/components/painel/ColorPicker";
 import { HoursEditor, type HourRow } from "@/components/painel/HoursEditor";
 import { ImageUpload } from "@/components/painel/ImageUpload";
 import { createClient } from "@/lib/supabase/client";
+import { PhoneInput } from "@/components/PhoneInput";
+import { AddressFields, addressToText, emptyAddress } from "@/components/AddressFields";
+import { formatStoredPhone } from "@/lib/phone";
 import { saveHours, setPublished, updateRestaurant } from "../_actions/restaurant";
-
-const phone = (n: string | null) => {
-  if (!n) return "";
-  const d = n.replace(/^55/, "");
-  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-};
 
 export function SettingsForm({ restaurant: r, hours: initialHours }: { restaurant: OwnerRestaurant; hours: HourRow[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string; where: string } | null>(null);
   const [f, setF] = useState({
-    name: r.name, slug: r.slug, whatsapp: phone(r.whatsapp), address: r.address ?? "", pix_key: r.pix_key ?? "",
+    name: r.name, slug: r.slug, whatsapp: formatStoredPhone(r.whatsapp), pix_key: r.pix_key ?? "",
     primary_color: r.primary_color, logo_path: r.logo_path,
   });
+  const [address, setAddress] = useState({ ...emptyAddress, street: r.address ?? "" });
   const [hours, setHours] = useState(initialHours);
 
   const act = (where: string, fn: () => Promise<{ ok: boolean; error?: string }>) =>
@@ -42,7 +40,7 @@ export function SettingsForm({ restaurant: r, hours: initialHours }: { restauran
     <div className="space-y-6">
       <h1 className={ui.h1}>Ajustes</h1>
 
-      <form className={`${ui.card} space-y-4`} onSubmit={(e) => { e.preventDefault(); act("dados", () => updateRestaurant(f)); }}>
+      <form className={`${ui.card} space-y-4`} onSubmit={(e) => { e.preventDefault(); act("dados", () => updateRestaurant({ ...f, address: addressToText(address) })); }}>
         <p className="font-bold">Dados do negócio</p>
         <label className={ui.label}>Nome<input required maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={ui.input} /></label>
         <label className={ui.label}>
@@ -53,8 +51,11 @@ export function SettingsForm({ restaurant: r, hours: initialHours }: { restauran
           </div>
           {f.slug !== r.slug && <span className="mt-1 block text-xs font-normal text-amber-700">Atenção: o link e os QR Codes antigos vão parar de funcionar.</span>}
         </label>
-        <label className={ui.label}>WhatsApp dos pedidos<input required type="tel" inputMode="tel" value={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} className={ui.input} /></label>
-        <label className={ui.label}>Endereço do local<input maxLength={200} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} className={ui.input} /></label>
+        <label className={ui.label}>WhatsApp dos pedidos<PhoneInput required value={f.whatsapp} onChange={(whatsapp) => setF({ ...f, whatsapp })} className={ui.input} /></label>
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-semibold">Endereço do local</legend>
+          <AddressFields value={address} onChange={setAddress} inputClass={ui.input} labelClass={ui.label} />
+        </fieldset>
         <label className={ui.label}>Chave Pix<input maxLength={120} value={f.pix_key} onChange={(e) => setF({ ...f, pix_key: e.target.value })} className={ui.input} /></label>
         <ImageUpload restaurantId={r.id} kind="logo" value={f.logo_path} onChange={(logo_path) => setF({ ...f, logo_path })} label="Logo" />
         <ColorPicker value={f.primary_color} onChange={(primary_color) => setF({ ...f, primary_color })} />
