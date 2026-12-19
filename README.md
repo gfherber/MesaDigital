@@ -1,136 +1,80 @@
 # CardápioZap
 
-Cardápio digital com pedido pelo WhatsApp para lanchonetes, pizzarias, açaís e marmitarias.
-Cada restaurante ganha um link (`cardapiozap.app/seu-restaurante`) e QR Codes de mesa.
-Sem comissão por pedido: só a mensalidade.
+Cardápio digital com pedido pelo WhatsApp, feito para lanchonete pequena que não quer pagar comissão de aplicativo de delivery.
 
-> O nome é provisório. Para trocar, edite `src/lib/config.ts` (nome, domínio, preço, limites).
+O restaurante ganha um link (`/nome-do-restaurante`) e QR Codes para as mesas. O cliente monta o pedido no celular e ele chega pronto no WhatsApp do dono, já com itens, adicionais, endereço e total. O dono cuida de tudo pelo painel, também pelo celular.
 
-## O que já funciona (Fase 1)
+Muita lanchonete pequena ainda anota pedido à mão no WhatsApp ou paga comissão por pedido nos aplicativos. Os cardápios digitais que existem custam perto de R$ 100 por mês, o que pesa pra quem vende pouco.
 
-- Página pública `/[slug]`: busca, categorias, opções (tamanho, adicionais), carrinho, entrega com taxa por bairro, retirada ou mesa (`?mesa=5`), aberto/fechado pelo horário, pedido mínimo.
-- O pedido é recalculado no servidor (o navegador só manda IDs e quantidades), salvo no banco e enviado pelo link `wa.me` com a mensagem pronta.
-- `/entrar`: login por link mágico ou pelo código de 6 dígitos do e-mail.
-- `/painel`: onboarding em 5 passos, pedidos do dia e métricas da semana, editor do cardápio (arrastar pra ordenar, esgotado com um toque, foto comprimida no celular), bairros e taxas, horários, QR Codes de mesa em PDF.
-- SEO: metadados, Open Graph com imagem gerada por restaurante, `sitemap.xml` e `robots.txt`.
-- Segurança: RLS em todas as tabelas, chaves só em variáveis de ambiente, validação com Zod no servidor.
+## O que dá pra fazer
+
+Do lado do cliente:
+
+- ver o cardápio por categoria, buscar item e escolher tamanho e adicionais
+- pedir para entrega (taxa por bairro, endereço preenchido pelo CEP), retirada ou mesa (`?mesa=5`)
+- ver se o restaurante está aberto, de acordo com o horário cadastrado
+
+Do lado do dono:
+
+- entrar com link mágico ou código enviado por e-mail
+- montar o cardápio, reordenar arrastando e marcar item esgotado com um toque
+- cadastrar bairros e taxas, horários e pedido mínimo
+- acompanhar os pedidos do dia e um resumo da semana
+- gerar um PDF com os QR Codes das mesas
 
 ## Stack
 
-Next.js 16 (App Router, TypeScript, Tailwind 4), Supabase (Postgres, Auth, Storage), Vercel.
-Fases seguintes: Gemini (importar cardápio por foto) e Mercado Pago (assinatura).
+Next.js 16 (App Router) com TypeScript e Tailwind, Supabase (Postgres, Auth e Storage), Zod para validação e Vitest nos testes. O deploy é na Vercel.
+
+O pedido não usa API paga do WhatsApp: o site abre um link `wa.me` com a mensagem pronta.
+
+## Decisões que tomei
+
+**Preço calculado no servidor.** O navegador só manda os IDs dos itens e as quantidades. O servidor busca os preços no banco, recalcula o total e só então grava o pedido, então ninguém consegue mudar o valor editando a requisição.
+
+**Row Level Security em todas as tabelas.** Cada restaurante só enxerga e altera os próprios dados, e o público só lê cardápios publicados. Isso fica no banco, não depende do código da aplicação lembrar de filtrar. Tem testes em SQL para essas regras em `supabase/tests`.
+
+**Pensado para celular primeiro.** O dono usa o painel no celular, então as fotos são comprimidas antes do upload e os formulários formatam telefone e CEP enquanto a pessoa digita.
 
 ## Estrutura
 
 ```
-src/app/[slug]/        cardápio público + action que grava o pedido
-src/app/painel/        painel do dono (páginas e server actions em _actions/)
+src/app/[slug]/        cardápio público e gravação do pedido
+src/app/painel/        painel do restaurante
 src/app/entrar/        login
-src/lib/order/         cálculo do total, mensagem do WhatsApp, validação do checkout
-src/lib/config.ts      nome do produto, preço, limites
-supabase/migrations/   schema, RLS, storage e funções
-supabase/seed.sql      "Lanchonete Exemplo"
-supabase/templates/    e-mail de login em português
-supabase/tests/        testes de RLS (SQL)
-tests/                 testes unitários (Vitest)
+src/lib/order/         cálculo do total, mensagem do WhatsApp, validação
+supabase/migrations/   tabelas, políticas de RLS, storage e funções
+supabase/seed.sql      restaurante de exemplo
+tests/                 testes unitários
 ```
 
-## Rodar localmente
+## Rodando na sua máquina
 
-Pré-requisitos: Node 22+, Docker (para o Supabase local).
+Precisa de Node 22+ e Docker.
 
 ```bash
 npm install
-```
-
-```bash
 npx supabase start
-```
-
-Esse comando sobe Postgres, Auth e Storage no Docker, aplica as migrations e o `seed.sql`.
-No fim ele mostra a URL da API e as chaves. Copie o `.env.example`:
-
-```bash
 cp .env.example .env.local
 ```
 
-Preencha no `.env.local`:
-
-- `NEXT_PUBLIC_SUPABASE_URL` = `http://127.0.0.1:54321`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = a chave "Publishable" mostrada pelo `supabase start`
-- `SUPABASE_SECRET_KEY` = a chave "Secret"
+O `supabase start` sobe o banco local e mostra a URL e as chaves. Coloque no `.env.local` a URL (`http://127.0.0.1:54321`), a chave publishable e a secret. Depois:
 
 ```bash
 npm run dev
 ```
 
-- Cardápio de exemplo: http://localhost:3000/lanchonete-exemplo
-- Painel: http://localhost:3000/entrar. Os e-mails de login caem no Mailpit, em http://127.0.0.1:54324.
+O cardápio de exemplo fica em http://localhost:3000/lanchonete-exemplo e o painel em http://localhost:3000/entrar. Os e-mails de login aparecem no Mailpit, em http://127.0.0.1:54324.
 
-Para recriar o banco do zero (migrations + seed):
-
-```bash
-npx supabase db reset
-```
-
-## Testes
+Testes:
 
 ```bash
 npm test
+npm run typecheck && npm run lint
 ```
 
-```bash
-npm run typecheck && npm run lint && npm run build
-```
+## Próximos passos
 
-Testes de RLS e das funções do banco (precisam de um Postgres local; o script cria o banco `czap_test`):
-
-```bash
-PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres supabase/tests/run.sh
-```
-
-## Deploy
-
-### 1. Supabase (grátis)
-
-1. Crie o projeto em https://supabase.com/dashboard → **New project**. Região: **South America (São Paulo)**. Guarde a senha do banco.
-2. Aplique o schema a partir do seu computador:
-   ```bash
-   npx supabase login
-   ```
-   ```bash
-   npx supabase link --project-ref SEU_PROJECT_REF
-   ```
-   ```bash
-   npx supabase db push
-   ```
-   O `project-ref` é o trecho `abcd` de `https://abcd.supabase.co`.
-3. (Opcional) Para ter a Lanchonete Exemplo em produção: **SQL Editor** → cole o conteúdo de `supabase/seed.sql` → **Run**.
-4. **Authentication → URL Configuration**:
-   - Site URL: `https://SEU-DOMINIO` (ex.: o endereço da Vercel)
-   - Redirect URLs: `https://SEU-DOMINIO/auth/callback`. Para os previews da Vercel, adicione também `https://*-SEU-USUARIO.vercel.app/auth/callback`.
-5. **Authentication → Emails → Magic Link**: assunto `Seu acesso ao CardápioZap`, corpo = conteúdo de `supabase/templates/magic_link.html`. Repita em **Confirm signup**.
-6. **Project Settings → API Keys**: copie a Publishable key e a Secret key.
-
-Atenção: no plano grátis o projeto é pausado depois de 7 dias sem uso. Ele volta pelo painel.
-
-### 2. Vercel
-
-1. https://vercel.com/new → importe o repositório do GitHub.
-2. Em **Environment Variables**, cadastre as variáveis do `.env.example`:
-   `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ADMIN_EMAILS`.
-3. **Deploy**. Cada branch enviada ao GitHub gera um preview automático.
-
-O plano Hobby da Vercel é só para uso não comercial. Quando houver clientes pagando, mude para o Pro (US$ 20/mês).
-
-### 3. Domínio próprio
-
-Vercel → projeto → **Settings → Domains** → adicione o domínio e siga as instruções de DNS.
-Depois atualize `NEXT_PUBLIC_SITE_URL` e as URLs do passo 1.4.
-
-## Segurança
-
-- RLS ativo em todas as tabelas: o dono só lê e edita o próprio restaurante; o público só lê cardápios publicados.
-- Pedidos são gravados pelo servidor depois de recalcular os preços. O público não tem permissão de escrita.
-- Fotos ficam no bucket `media`, numa pasta por restaurante; só o dono grava na própria pasta.
-- Nunca faça commit do `.env.local`. A `SUPABASE_SECRET_KEY` só existe no servidor.
+- importar o cardápio a partir de uma foto do cardápio de papel, usando a API do Gemini
+- assinatura mensal pelo Mercado Pago
+- página de vendas

@@ -48,3 +48,8 @@ supabase/.temp/
 supabase/.branches/
 supabase/.env
 .shots/
+
+# arquivos gerados pelo next dev
+AGENTS.md
+CLAUDE.md
+.claude/

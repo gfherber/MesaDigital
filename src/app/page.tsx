@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { APP } from "@/lib/config";
 
-// Landing provisória (a página de vendas completa é a Fase 4).
+// Landing provisória até a página de vendas ficar pronta.
 export default function Home() {
   return (
     <main className="mx-auto flex max-w-xl flex-1 flex-col justify-center gap-6 p-6 text-center">
